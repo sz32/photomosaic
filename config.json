@@ -1,0 +1,21 @@
+{
+  "mainPortrait": "main.png",
+  "tilesFolder": "shraddha",
+  "showControls": false,
+
+  "gridColumns": 200,
+  "tileDetail": 160,
+  "variety": "maximum",
+  "noRepeatWithin": 2,
+
+  "portraitTintPercent": 60,
+  "tintBlend": "normal",
+  "fadeTintOnZoom": true,
+  "groutPercent": 1.5,
+  "groutPercent3d": "none",
+
+  "depthSpreadPercent": 60,
+  "depthStyle": "scatter",
+  "snapToPerfectAngle": true,
+  "startAtPerfectAngle": false
+}
