@@ -2,6 +2,7 @@
   "mainPortrait": "main.png",
   "tilesFolder": "shraddha",
   "showControls": false,
+  "startView": "3d",
 
   "showCredit": true,
   "creditText": "Developed by Zeel",

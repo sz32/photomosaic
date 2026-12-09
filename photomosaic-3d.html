@@ -19,9 +19,11 @@ button,select,input{font:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <script>
-/* Read showControls from config.json before the first paint, so a hidden panel never flashes. */
+/* Read showControls and startView from config.json before the first paint, so nothing flashes. */
 try{var x=new XMLHttpRequest();x.open('GET','config.json?v='+Date.now(),false);x.send();
-  if(x.status>=200&&x.status<300&&/["']?show[_\-\s]?controls["']?\s*:\s*["']?\s*(false|no|off|0|hide)\b/i.test(x.responseText.replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm,'')))document.documentElement.classList.add('nopanel')}catch(e){}
+  if(x.status>=200&&x.status<300&&/["']?show[_\-\s]?controls["']?\s*:\s*["']?\s*(false|no|off|0|hide)\b/i.test(x.responseText.replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm,'')))document.documentElement.classList.add('nopanel');
+  var hv=(location.hash||'').slice(1).toLowerCase(),cm=x.status>=200&&x.status<300&&/["']?start[_\-\s]?view["']?\s*:\s*["']\s*(2d|3d)/i.exec(x.responseText);
+  document.documentElement.dataset.view=hv==='2d'||hv==='3d'?hv:cm?cm[1].toLowerCase():'3d'}catch(e){document.documentElement.dataset.view=(location.hash||'').slice(1).toLowerCase()==='2d'?'2d':'3d'}
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -109,29 +111,46 @@ select{width:100%;min-height:40px;border-radius:8px;background:#201d1a;color:var
       <select id="sMode"><option value="source-over">Normal</option><option value="soft-light">Soft light</option><option value="color">Colour only</option><option value="overlay">Overlay</option></select></div>
     <label class="chk"><input type="checkbox" id="cFade" checked> Fade tint as you zoom in</label>
     <div class="f" style="margin-top:12px"><label for="sGap">Grout <output id="oGap"></output></label><input type="range" id="sGap" min="0" max="0.1" step="0.005" value="0.015"></div>
+    <div class="only3d">
     <div class="f"><label for="sDepth">Depth spread <output id="oDepth"></output></label><input type="range" id="sDepth" min="0" max="0.9" step="0.01" value="0.6"></div>
     <div class="f"><label for="sDStyle">Depth style</label>
       <select id="sDStyle"><option value="scatter">Scatter — random depths</option><option value="relief">Relief — bright tiles come forward</option></select></div>
     <label class="chk"><input type="checkbox" id="cSnap" checked> Snap to the perfect angle when close</label>
+    </div>
   </section>
 
   <section class="step">
     <h2><b>5</b>Save</h2>
+    <div class="only3d">
     <button class="btn" id="btnShot" type="button">Save current view as PNG</button>
-    <p class="hint">Saves exactly what's on screen at up to 3× resolution, at whatever angle and zoom you're on. For a flat 8K print, use the 2D page.</p>
+    <p class="hint">Saves exactly what's on screen at up to 3× resolution, at whatever angle and zoom you're on. For a flat 8K print, switch to the 2D view.</p>
+    </div>
+    <div class="only2d">
+    <div class="row" style="margin-top:0">
+      <button class="btn" data-exp="4000" type="button">4K PNG</button>
+      <button class="btn" data-exp="6000" type="button">6K PNG</button>
+      <button class="btn" data-exp="8000" type="button">8K PNG</button>
+    </div>
+    <p class="hint" id="expHint"></p>
+    </div>
   </section>
 </aside>
 
 <style>
 #stage{position:relative;overflow:hidden;touch-action:none;background:radial-gradient(120% 90% at 50% 40%,#1a1715,#0b0a09)}
-#view{position:absolute;inset:0;width:100%;height:100%;cursor:grab;display:block}
-#view.drag{cursor:grabbing}
+#view,#view2d{position:absolute;inset:0;width:100%;height:100%;cursor:grab;display:block}
+#view.drag,#view2d.drag{cursor:grabbing}
+#mini{position:absolute;left:16px;bottom:16px;width:120px;height:150px;border-radius:8px;border:1px solid #3a342f;background:#000;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+#tip{position:absolute;pointer-events:none;font-size:13px;background:rgba(13,12,11,.92);border:1px solid #3a342f;color:var(--ink);padding:5px 9px;border-radius:7px;display:none;white-space:nowrap;max-width:320px;overflow:hidden;text-overflow:ellipsis}
+html[data-view="2d"] .only3d,html:not([data-view="2d"]) .only2d{display:none!important}
 .ctl{position:absolute;right:16px;bottom:16px;display:flex;flex-direction:column;gap:6px}
 .ctl button{width:44px;height:44px;border-radius:10px;border:1px solid #3a342f;background:rgba(22,20,19,.88);color:var(--ink);font-size:20px;cursor:pointer;backdrop-filter:blur(6px)}
 .ctl button:hover{border-color:var(--acc)}
+.ctl .sw{display:grid;border:0;cursor:pointer;padding:0;place-items:center;width:44px;height:44px;margin-top:6px;border-radius:10px;background:var(--acc);color:#1a1307;font:600 14px/1 Inter,sans-serif;text-decoration:none;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+.ctl .sw:hover{background:var(--acc2)}.ctl .sw:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .ctl button:focus-visible{outline:2px solid var(--acc)}
 #hint{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);font-size:14px;color:var(--ink);background:rgba(13,12,11,.82);border:1px solid #3a342f;padding:8px 14px;border-radius:999px;pointer-events:none;transition:opacity .4s;white-space:nowrap;max-width:calc(100% - 140px);overflow:hidden;text-overflow:ellipsis}
-#hud{position:absolute;left:16px;top:14px;font-size:13px;color:var(--mute);background:rgba(13,12,11,.75);padding:6px 10px;border-radius:8px;font-variant-numeric:tabular-nums;pointer-events:none}
+#hud{position:absolute;z-index:5;left:16px;top:14px;font-size:13px;color:var(--mute);background:rgba(13,12,11,.75);padding:6px 10px;border-radius:8px;font-variant-numeric:tabular-nums;pointer-events:none}
 #menuBtn{display:none}
 #credit{position:absolute;right:16px;top:14px;font-size:13px;color:var(--mute);background:rgba(13,12,11,.75);padding:6px 10px;border-radius:8px;display:none;max-width:calc(100% - 300px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:5}
 #credit a{color:var(--acc2);text-decoration:none}#credit a:hover{text-decoration:underline}
@@ -150,18 +169,24 @@ body.nopanel,html.nopanel body{grid-template-columns:minmax(0,1fr)}body.nopanel 
   #menuBtn{display:block;position:absolute;right:16px;top:12px;z-index:11;min-height:44px}
   #credit{top:auto;bottom:16px;right:76px;left:auto;max-width:calc(100% - 200px)}
   #hint{bottom:auto;top:62px;font-size:13px}
+  #mini{width:84px;height:105px}
 }
 </style>
 <main id="stage">
-  <canvas id="view" aria-label="3D photomosaic. Drag to turn, right-drag or shift-drag to pan, scroll or pinch to zoom."></canvas>
+  <canvas id="view" class="only3d" aria-label="3D photomosaic. Drag to turn, right-drag or shift-drag to pan, scroll or pinch to zoom."></canvas>
   <div id="hud">Preparing…</div>
-  <div id="hint">Drag to turn the photos · find the angle where the portrait appears</div>
+  <canvas id="view2d" class="only2d" aria-label="2D photomosaic. Scroll or pinch to zoom, drag to pan."></canvas>
+  <div id="tip" class="only2d"></div>
+  <canvas id="mini" class="only2d" title="Minimap — click to jump"></canvas>
+  <div id="hint" class="only3d">Drag to turn the photos · find the angle where the portrait appears</div>
   <div class="ctl">
     <button id="zIn" type="button" aria-label="Zoom in">+</button>
     <button id="zOut" type="button" aria-label="Zoom out">−</button>
     <button id="zFit" type="button" aria-label="Fit whole portrait" style="font-size:15px">⤢</button>
-    <button id="zAlign" type="button" aria-label="Jump to the perfect angle" style="font-size:18px">◎</button>
-    <button id="zExplore" type="button" aria-label="Turn to a side view" style="font-size:18px">↻</button>
+    <button id="zTile" class="only2d" type="button" aria-label="Zoom to a single tile" style="font-size:14px">1:1</button>
+    <button id="zAlign" class="only3d" type="button" aria-label="Jump to the perfect angle" style="font-size:18px">◎</button>
+    <button id="zExplore" class="only3d" type="button" aria-label="Turn to a side view" style="font-size:18px">↻</button>
+    <button class="sw" id="switchView" type="button" aria-label="Switch to the 2D view" title="Switch to the 2D view">2D</button>
   </div>
   <div id="credit"></div>
   <button class="btn" id="menuBtn" type="button">Controls</button>
@@ -180,7 +205,7 @@ body.nopanel,html.nopanel body{grid-template-columns:minmax(0,1fr)}body.nopanel 
 <script>
 {
 const $=s=>document.querySelector(s);
-const S={cols:200,res:160,variety:3,spacing:2,tint:.6,mode:'source-over',fade:true,gap:.015,depth:.6,dstyle:'scatter',snap:true,startAligned:false};let tilesVer=0;
+const S={cols:200,res:160,variety:3,spacing:2,tint:.6,mode:'source-over',fade:true,gap:.015,depth:.6,dstyle:'scatter',snap:true,startAligned:false};let tilesVer=0;let view=document.documentElement.dataset.view==='2d'?'2d':'3d';
 const LO=24, COMP=16, MAXT=5000, GROUT='#0b0a09';
 let sources=[], tiles=[], atlas=null, target=null, M=null, demoTiles=true, busy=false;
 
@@ -317,10 +342,85 @@ async function build(){
     if(n%300===0){status(`Matching ${n.toLocaleString()} / ${N.toLocaleString()} tiles`,n/N);await tick()}
   }
   const keepView=M&&M.cols===cols,lum=new Float32Array(N);for(let i=0;i<N;i++)lum[i]=cf[i*27+12];
-  M={cols,rows,assign,lum};setup3D(!keepView);
+  M={cols,rows,assign,lum,comp:null,g3:false};if(view==='3d')setup3D(!keepView);else{View2D.composite();if(!keepView)View2D.fit(false)}
   status(`${N.toLocaleString()} tiles from ${T.toLocaleString()} photos · ${new Set(assign).size.toLocaleString()} used`,1);
-  busy=false;$('#btnBuild').disabled=false;req();
+  busy=false;$('#btnBuild').disabled=false;expHint();req();
 }
+// ---------- 2D viewer (same mosaic, flat) ----------
+const View2D=(()=>{
+function composite(){
+  const {cols,rows,assign}=M,c=mk(cols*COMP,rows*COMP),g=c.getContext('2d');g.imageSmoothingQuality='high';
+  g.fillStyle=GROUT;g.fillRect(0,0,c.width,c.height);const gp=S.gap*COMP;
+  for(let i=0;i<assign.length;i++){const t=tiles[assign[i]];g.drawImage(atlas,t.ax,t.ay,LO,LO,(i%cols)*COMP+gp/2,((i/cols)|0)*COMP+gp/2,COMP-gp,COMP-gp)}
+  M.comp=c;drawMini();req();
+}
+
+// ---------- viewer ----------
+const cv=$('#view2d'),ctx=cv.getContext('2d'),mini=$('#mini'),mctx=mini.getContext('2d');
+const V={s:1,x:0,y:0};let dirty=false,dpr=1,fitS=1;
+const req=()=>{if(!dirty){dirty=true;requestAnimationFrame(render)}};
+function size(){dpr=Math.min(window.devicePixelRatio||1,2.5);const W=cv.clientWidth,H=cv.clientHeight;if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
+  mini.width=mini.clientWidth*dpr;mini.height=mini.clientHeight*dpr;drawMini();req()}
+function fitScale(){return Math.min((cv.clientWidth-48)/M.cols,(cv.clientHeight-48)/M.rows)}
+function fit(anim=true){if(!M)return;const s=fitScale();fitS=s;goTo(s,(cv.clientWidth-M.cols*s)/2,(cv.clientHeight-M.rows*s)/2,anim)}
+let anim=null;
+function goTo(s,x,y,a=true){cancelAnimationFrame(anim);if(!a||matchMedia('(prefers-reduced-motion:reduce)').matches){V.s=s;V.x=x;V.y=y;req();return}
+  const s0=V.s,x0=V.x,y0=V.y,t0=performance.now(),D=420;
+  const step=now=>{let k=Math.min(1,(now-t0)/D);k=1-Math.pow(1-k,3);const ls=Math.exp(Math.log(s0)+(Math.log(s)-Math.log(s0))*k),f=(ls-s0)/((s-s0)||1);
+    V.s=ls;V.x=x0+(x-x0)*(s===s0?k:f);V.y=y0+(y-y0)*(s===s0?k:f);req();if(k<1)anim=requestAnimationFrame(step)};anim=requestAnimationFrame(step)}
+const clampS=s=>Math.max(fitS*.4,Math.min(700,s));
+function zoomAt(f,px,py,a=false){const ns=clampS(V.s*f),k=ns/V.s;const nx=px-(px-V.x)*k,ny=py-(py-V.y)*k;goTo(ns,nx,ny,a)}
+function render(){
+  dirty=false;if(view!=='2d')return;const W=cv.clientWidth,H=cv.clientHeight;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+  if(!M){return}
+  const {cols,rows,assign}=M,s=V.s,dev=s*dpr,mw=cols*s,mh=rows*s;
+  ctx.fillStyle=GROUT;ctx.fillRect(V.x,V.y,mw,mh);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+  if(dev<=COMP*1.35){ctx.drawImage(M.comp,V.x,V.y,mw,mh)}
+  else{
+    const c0=Math.max(0,Math.floor(-V.x/s)),c1=Math.min(cols-1,Math.floor((W-V.x)/s)),r0=Math.max(0,Math.floor(-V.y/s)),r1=Math.min(rows-1,Math.floor((H-V.y)/s));
+    const hi=dev>LO*1.2,gp=S.gap*s,sz=gp>0?s-gp:s+.6;
+    for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++){const t=tiles[assign[r*cols+c]],x=V.x+c*s+gp/2,y=V.y+r*s+gp/2;
+      if(hi)ctx.drawImage(t.hi,x,y,sz,sz);else ctx.drawImage(atlas,t.ax,t.ay,LO,LO,x,y,sz,sz)}
+  }
+  let a=S.tint;if(S.fade){const f=Math.max(0,Math.min(1,(dev-COMP)/(110-COMP)));a*=1-.8*f}
+  if(a>0){ctx.globalAlpha=a;ctx.globalCompositeOperation=S.mode;ctx.drawImage(target.c,V.x,V.y,mw,mh);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'}
+  $('#hud').textContent=`${(s/fitS).toFixed(s/fitS<10?1:0)}× · tile ${Math.round(s)} px · ${(cols*rows).toLocaleString()} tiles`;
+  drawMiniRect();
+}
+let miniBase=null;
+function drawMini(){if(!M||!mini.width)return;miniBase=mk(mini.width,mini.height);const g=miniBase.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(M.comp,0,0,mini.width,mini.height);if(S.tint){g.globalAlpha=S.tint;g.drawImage(target.c,0,0,mini.width,mini.height)}}
+function drawMiniRect(){if(!miniBase)return;const w=mini.width,h=mini.height;mctx.drawImage(miniBase,0,0);const k=w/(M.cols*V.s);
+  const x=-V.x*k,y=-V.y*k,rw=cv.clientWidth*k,rh=cv.clientHeight*k;if(rw<w*.98||rh<h*.98){mctx.fillStyle='rgba(0,0,0,.45)';mctx.fillRect(0,0,w,h);mctx.drawImage(miniBase,Math.max(0,x),Math.max(0,y),Math.min(w,rw),Math.min(h,rh),Math.max(0,x),Math.max(0,y),Math.min(w,rw),Math.min(h,rh));mctx.strokeStyle='#d8a650';mctx.lineWidth=2*dpr/1.5;mctx.strokeRect(x,y,rw,rh)}}
+function miniJump(e){if(!M)return;const b=mini.getBoundingClientRect(),fx=(e.clientX-b.left)/b.width,fy=(e.clientY-b.top)/b.height;
+  goTo(V.s,cv.clientWidth/2-fx*M.cols*V.s,cv.clientHeight/2-fy*M.rows*V.s,e.type==='click')}
+let mDown=false;mini.addEventListener('pointerdown',e=>{mDown=true;mini.setPointerCapture(e.pointerId);miniJump(e)});mini.addEventListener('pointermove',e=>{if(mDown)miniJump(e)});mini.addEventListener('pointerup',()=>mDown=false);
+
+// pointer pan / pinch
+const P=new Map();let pinch=null,moved=0;const tip=$('#tip');
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);P.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=0;cancelAnimationFrame(anim);cv.classList.add('drag');tip.style.display='none';
+  if(P.size===2){const [a,b]=[...P.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),mx:(a.x+b.x)/2,my:(a.y+b.y)/2}}});
+cv.addEventListener('pointermove',e=>{const b=cv.getBoundingClientRect();
+  if(!P.has(e.pointerId)){hover(e.clientX-b.left,e.clientY-b.top);return}
+  const p=P.get(e.pointerId),dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
+  if(P.size===1){V.x+=dx;V.y+=dy;moved+=Math.abs(dx)+Math.abs(dy);req()}
+  else if(P.size===2&&pinch){const [a,c]=[...P.values()],d=Math.hypot(a.x-c.x,a.y-c.y),mx=(a.x+c.x)/2,my=(a.y+c.y)/2;
+    V.x+=mx-pinch.mx;V.y+=my-pinch.my;zoomAt(d/pinch.d,mx-b.left,my-b.top);pinch={d,mx,my};moved+=10}});
+const up=e=>{P.delete(e.pointerId);if(P.size<2)pinch=null;if(!P.size)cv.classList.remove('drag')};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('wheel',e=>{e.preventDefault();const b=cv.getBoundingClientRect();const dy=e.deltaMode===1?e.deltaY*16:e.deltaY;zoomAt(Math.exp(-dy*(e.ctrlKey?.01:.0018)),e.clientX-b.left,e.clientY-b.top)},{passive:false});
+cv.addEventListener('dblclick',e=>{const b=cv.getBoundingClientRect();zoomAt(e.shiftKey?.4:2.6,e.clientX-b.left,e.clientY-b.top,true)});
+function hover(x,y){if(!M||V.s<44){tip.style.display='none';return}const c=Math.floor((x-V.x)/V.s),r=Math.floor((y-V.y)/V.s);
+  if(c<0||r<0||c>=M.cols||r>=M.rows){tip.style.display='none';return}
+  tip.textContent=`Tile ${(r*M.cols+c+1).toLocaleString()} · ${tiles[M.assign[r*M.cols+c]].name}`;tip.style.display='block';
+  tip.style.left=Math.min(x+14,cv.clientWidth-tip.offsetWidth-8)+'px';tip.style.top=(y+16)+'px'}
+cv.addEventListener('pointerleave',()=>tip.style.display='none');
+new ResizeObserver(size).observe(cv);
+
+const c2=()=>[cv.clientWidth/2,cv.clientHeight/2];
+return {composite,size,req,fit:a=>fit(a),drawMini,hideTip:()=>tip.style.display='none',
+  zoomIn:()=>zoomAt(2,...c2(),true),zoomOut:()=>zoomAt(.5,...c2(),true),tile:()=>{const z=Math.min(cv.clientWidth,cv.clientHeight)*.6;zoomAt(z/V.s,...c2(),true)}};
+})();
+
 // ---------- 3D viewer ----------
 const cv=$('#view'),hint=$('#hint');
 const V={yaw:.9,pitch:.22,fov:40,lx:0,ly:0};let D=100,fitFov=40,dirty=false,R3=null;const FOV0=40,RAD=Math.PI/180;
@@ -374,7 +474,7 @@ function setup3D(reset){
   if(!initGL())return;
   if(R3.tilesVer!==tilesVer){atlas3D();R3.tilesVer=tilesVer}
   if(R3.tFor!==target){if(R3.targetTex)R3.targetTex.dispose();const tt=new THREE.CanvasTexture(target.c);tt.minFilter=THREE.LinearMipmapLinearFilter;R3.targetTex=tt;R3.mat.uniforms.tmap.value=tt;R3.tFor=target}
-  D=(M.rows/2)/Math.tan(FOV0*RAD/2);depths();geometry();R3.ready=true;size();
+  D=(M.rows/2)/Math.tan(FOV0*RAD/2);depths();geometry();R3.ready=true;M.g3=true;size();
   if(reset){V.fov=fitFov;V.lx=V.ly=0}req();
 }
 function size(){
@@ -385,7 +485,7 @@ function size(){
 const off=()=>Math.hypot(V.yaw,V.pitch)/RAD;
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 function render(){
-  dirty=false;if(!R3||!R3.ready||!M)return;
+  dirty=false;if(view!=='3d'||!R3||!R3.ready||!M)return;
   const cam=R3.camera,cp=Math.cos(V.pitch);cam.position.set(D*Math.sin(V.yaw)*cp,D*Math.sin(V.pitch),D*Math.cos(V.yaw)*cp);cam.lookAt(V.lx,V.ly,0);cam.fov=V.fov;cam.updateProjectionMatrix();
   const zoom=fitFov/V.fov;let a=S.tint;if(S.fade){const f=Math.max(0,Math.min(1,(zoom-1)/7));a*=1-.8*f}
   R3.mat.uniforms.tint.value=a;R3.mat.uniforms.mode.value={'source-over':0,'soft-light':1,color:2,overlay:3}[S.mode]||0;
@@ -420,11 +520,26 @@ cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 cv.addEventListener('wheel',e=>{e.preventDefault();if(!M)return;const b=cv.getBoundingClientRect(),dy=e.deltaMode===1?e.deltaY*16:e.deltaY;zoomAt(Math.exp(-dy*(e.ctrlKey?.01:.0018)),e.clientX-b.left,e.clientY-b.top)},{passive:false});
 cv.addEventListener('dblclick',e=>{if(!M)return;const b=cv.getBoundingClientRect();zoomAt(e.shiftKey?.4:2.6,e.clientX-b.left,e.clientY-b.top,true)});
 const center=()=>[cv.clientWidth/2,cv.clientHeight/2];
-$('#zIn').onclick=()=>M&&zoomAt(2,...center(),true);$('#zOut').onclick=()=>M&&zoomAt(.5,...center(),true);
-$('#zFit').onclick=()=>goTo({fov:fitFov,lx:0,ly:0});
+$('#zIn').onclick=()=>{if(!M)return;view==='3d'?zoomAt(2,...center(),true):View2D.zoomIn()};
+$('#zOut').onclick=()=>{if(!M)return;view==='3d'?zoomAt(.5,...center(),true):View2D.zoomOut()};
+$('#zFit').onclick=()=>{if(!M)return;view==='3d'?goTo({fov:fitFov,lx:0,ly:0}):View2D.fit()};
+$('#zTile').onclick=()=>M&&View2D.tile();
 $('#zAlign').onclick=()=>goTo({yaw:0,pitch:0,fov:fitFov,lx:0,ly:0});
 $('#zExplore').onclick=()=>goTo({yaw:V.yaw>0?-.9:.9,pitch:.22,fov:fitFov*1.15,lx:0,ly:0});
-addEventListener('keydown',e=>{if(e.target.closest('input,select'))return;if(e.key==='+'||e.key==='=')$('#zIn').click();else if(e.key==='-')$('#zOut').click();else if(e.key==='0')$('#zFit').click();else if(e.key==='a'||e.key==='A')$('#zAlign').click()});
+addEventListener('keydown',e=>{if(e.target.closest('input,select,button'))return;const k=e.key;
+  if(k==='+'||k==='=')$('#zIn').click();else if(k==='-')$('#zOut').click();else if(k==='0')$('#zFit').click();
+  else if((k==='a'||k==='A')&&view==='3d')$('#zAlign').click();else if(k==='v'||k==='V')setView(view==='3d'?'2d':'3d')});
+// ---------- switch between 2D and 3D in place ----------
+function setView(v){
+  view=v;document.documentElement.dataset.view=v;const b=$('#switchView'),o=v==='3d'?'2D':'3D';
+  b.textContent=o;b.setAttribute('aria-label','Switch to the '+o+' view');b.title='Switch to the '+o+' view (V)';
+  try{history.replaceState(null,'','#'+v)}catch(e){}
+  View2D.hideTip();if(!M)return;
+  if(v==='3d'){if(!M.g3)setup3D(true);else{size();req()}}
+  else{if(!M.comp){View2D.composite();View2D.fit(false)}else{View2D.size();View2D.req()}}
+}
+$('#switchView').onclick=()=>{if(!busy)setView(view==='3d'?'2d':'3d')};
+addEventListener('hashchange',()=>{const h=location.hash.slice(1).toLowerCase();if((h==='2d'||h==='3d')&&h!==view&&!busy)setView(h)});
 new ResizeObserver(size).observe(cv);
 
 // ---------- controls ----------
@@ -433,11 +548,11 @@ function labels(){const r=Math.round(S.cols*1.25);out('#oCols',`${S.cols} × ${r
   out('#oSpace',S.spacing?S.spacing+(S.spacing>1?' tiles':' tile'):'off');out('#oTint',Math.round(S.tint*100)+'%');out('#oGap',S.gap?(S.gap*100).toFixed(1)+'%':'none');out('#oDepth',Math.round(S.depth*100)+'%')}
 const bind=(id,key,cb,num=true)=>$(id).addEventListener('input',e=>{S[key]=num?+e.target.value:e.target.value;labels();cb&&cb()});
 bind('#sCols','cols');bind('#sVar','variety');bind('#sSpace','spacing');
-bind('#sTint','tint',req);bind('#sMode','mode',req,false);
-const regeo=()=>{if(M&&R3&&R3.ready){depths();geometry();req()}};bind('#sGap','gap',regeo);bind('#sDepth','depth',regeo);bind('#sDStyle','dstyle',regeo,false);
+bind('#sTint','tint',()=>{req();View2D.drawMini();View2D.req()});bind('#sMode','mode',()=>{req();View2D.req()},false);
+const regeo=()=>{if(M&&M.g3&&R3&&R3.ready){depths();geometry();req()}};bind('#sGap','gap',()=>{regeo();if(M&&M.comp)View2D.composite()});bind('#sDepth','depth',regeo);bind('#sDStyle','dstyle',regeo,false);
 $('#cSnap').addEventListener('change',e=>{S.snap=e.target.checked});
 $('#cFade').addEventListener('change',e=>{S.fade=e.target.checked;req()});
-$('#sRes').addEventListener('change',async e=>{if(busy){e.target.value=S.res;return}S.res=+e.target.value;busy=true;tiles=[];await processSources(sources);busy=false;build()});
+$('#sRes').addEventListener('change',async e=>{if(busy){e.target.value=S.res;return}S.res=+e.target.value;busy=true;tiles=[];await processSources(sources);busy=false;expHint();build()});
 $('#btnBuild').onclick=build;
 $('#inTarget').onchange=e=>{setTargetFile(e.target.files[0]);e.target.value=''};
 $('#inTiles').onchange=e=>{addTileFiles(e.target.files);e.target.value=''};
@@ -451,6 +566,18 @@ $('#stage').addEventListener('dragover',e=>e.preventDefault());
 $('#stage').addEventListener('drop',e=>{e.preventDefault();const f=[...e.dataTransfer.files].filter(isImg);if(f.length===1)setTargetFile(f[0]);else if(f.length>1)addTileFiles(f)});
 $('#menuBtn').onclick=()=>$('#rail').classList.toggle('open');
 
+// ---------- export ----------
+function expHint(){if(!M)return;const tp=Math.floor(8000/M.rows);$('#expHint').textContent=`8K export draws each tile at ${tp} px. Tile detail is ${S.res} px${S.res<tp?' — raise it for the sharpest 8K print':''}. Very large exports may fail on phones; try 4K there.`}
+document.querySelectorAll('[data-exp]').forEach(b=>b.onclick=async()=>{
+  if(!M||busy)return;const L=+b.dataset.exp,{cols,rows,assign}=M,tp=Math.floor(L/rows),W=cols*tp,H=rows*tp;
+  status(`Rendering ${W} × ${H}…`);await tick();
+  try{const c=mk(W,H),g=c.getContext('2d');if(!g)throw 0;g.imageSmoothingQuality='high';g.fillStyle=GROUT;g.fillRect(0,0,W,H);const gp=S.gap*tp;
+    for(let i=0;i<assign.length;i++){g.drawImage(tiles[assign[i]].hi,(i%cols)*tp+gp/2,((i/cols)|0)*tp+gp/2,tp-gp,tp-gp);if(i%2000===0){status(`Rendering ${W} × ${H} · ${Math.round(i/assign.length*100)}%`,i/assign.length);await tick()}}
+    if(S.tint){g.globalAlpha=S.tint;g.globalCompositeOperation=S.mode;g.drawImage(target.c,0,0,W,H)}
+    c.toBlob(bl=>{if(!bl){status('Export failed — this browser ran out of canvas memory. Try a smaller size.');return}
+      const u=URL.createObjectURL(bl);$('#mImg').src=u;$('#mOpen').href=u;$('#mTitle').textContent=`${W} × ${H} PNG ready`;$('#modal').style.display='grid';status(`Exported ${W} × ${H} (${(bl.size/1048576).toFixed(1)} MB)`,1)},'image/png');
+  }catch(e){status('Export failed — this browser could not make a canvas that large. Try a smaller size.')}
+});
 // ---------- save view ----------
 $('#btnShot').onclick=()=>{
   if(!R3||!R3.ready)return;const r=R3.renderer,pr=r.getPixelRatio(),W=cv.clientWidth,H=cv.clientHeight,k=Math.max(1,Math.min(3,Math.floor(Math.min(R3.max,8000)/Math.max(W,H))));
@@ -490,6 +617,7 @@ async function loadConfig(){
   if(['scatter','relief'].includes(String(c.depthstyle).toLowerCase()))set('dstyle','#sDStyle',String(c.depthstyle).toLowerCase());
   if(bool(c.snaptoperfectangle)!=null)set('snap','#cSnap',bool(c.snaptoperfectangle));
   if(bool(c.startatperfectangle)===true){V.yaw=0;V.pitch=0}
+  {const h=location.hash.slice(1).toLowerCase(),sv=String(c.startview||'').toLowerCase();if(h!=='2d'&&h!=='3d'&&(sv==='2d'||sv==='3d'))view=sv}
   if(bool(c.showcontrols)===false)document.body.classList.add('nopanel');
   const ct=typeof c.credittext==='string'?c.credittext.trim():'';
   if(ct&&bool(c.showcredit)!==false){const el=$('#credit'),url=typeof c.creditlink==='string'?c.creditlink.trim():'';el.textContent='';
@@ -502,7 +630,7 @@ async function loadConfig(){
 // ---------- start ----------
 labels();
 (async()=>{
-  await loadConfig();
+  await loadConfig();setView(view);
   status(`Looking for ${DEF_MAIN} and ${DEF_DIR}…`);
   const [st,sv,srv]=await Promise.all([DB.get('target'),DB.get('tiles'),serverDefaults()]);SRV=srv;
   let ok=false;if(st&&st.blob){try{setTarget(await loadImg(st.blob),st.name);$('#tName').textContent=st.name+' · your override';ok=true}catch(e){}}
