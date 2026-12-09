@@ -3,6 +3,11 @@
   "tilesFolder": "shraddha",
   "showControls": false,
 
+  "showCredit": true,
+  "creditText": "Developed by Zeel",
+  "creditLink": "https://github.com/sz32",
+  "creditPosition": "top-right",
+
   "gridColumns": 200,
   "tileDetail": 160,
   "variety": "maximum",
